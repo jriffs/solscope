@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolScope — Wallet Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-dfx+Y2w7ax3p1fM6GGWZJl0n1avbkojD9XH0v7A49GvUo3B+kF0+b4bZLwioNOJl7TSXSob+ty3F47CwfYbL4w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+    :root {
+      --bg:         #080B14;
+      --surface:    #0F1628;
+      --card:       #141C30;
+      --border:     #1E2A42;
+      --border-hi:  #2A3A58;
+      --text:       #E2E8F0;
+      --muted:      #64748B;
+      --dim:        #94A3B8;
+      --purple:     #9945FF;
+      --teal:       #14F195;
+      --teal-dim:   #0DB87A;
+      --pink:       #FF6FD8;
+      --amber:      #F59E0B;
+      --red:        #EF4444;
+      --grad:       linear-gradient(135deg, #9945FF, #14F195);
+      --grad-text:  linear-gradient(90deg, #9945FF, #14F195);
+      --radius:     14px;
+      --radius-sm:  8px;
+      --mono:       'Space Mono', monospace;
+      --sans:       'Space Grotesk', sans-serif;
+      --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+ 
+    html { scroll-behavior: smooth; }
+ 
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+ 
+    /* ── MESH BACKGROUND ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 10%, rgba(153,69,255,0.10) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 60% at 80% 90%, rgba(20,241,149,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 40% at 60% 40%, rgba(255,111,216,0.04) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+      animation: meshDrift 18s ease-in-out infinite alternate;
+    }
+ 
+    @keyframes meshDrift {
+      0%   { opacity: 1; transform: scale(1) translateY(0px); }
+      100% { opacity: 0.7; transform: scale(1.05) translateY(-20px); }
+    }
+ 
+    /* ── LAYOUT ── */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+ 
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      z-index: 1;
+      padding: 28px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+ 
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+ 
+    .logo-icon {
+      width: 150px;
+      height: 75px;
+      border-radius: 9px;
+      background: var(--grad);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+ 
+    .logo-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+ 
+    .logo-name span {
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+ 
+    .network-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--dim);
+      font-family: var(--mono);
+    }
+ 
+    .network-badge .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+      animation: pulse 2s ease-in-out infinite;
+    }
+ 
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(20,241,149,0.4); }
+      50%       { opacity: 0.8; box-shadow: 0 0 0 5px rgba(20,241,149,0); }
+    }
+ 
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 64px 0 48px;
+    }
+ 
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--purple);
+      background: rgba(153,69,255,0.08);
+      border: 1px solid rgba(153,69,255,0.2);
+      padding: 5px 14px;
+      border-radius: 100px;
+      margin-bottom: 22px;
+    }
+ 
+    .hero-title {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+ 
+    .hero-title .grad {
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+ 
+    .hero-sub {
+      font-size: 1rem;
+      color: var(--muted);
+      max-width: 420px;
+      margin: 0 auto 36px;
+    }
+ 
+    /* ── SEARCH BOX ── */
+    .search-wrap {
+      position: relative;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+ 
+    .search-field {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px 6px 6px 18px;
+      gap: 12px;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+ 
+    .search-field:focus-within {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 4px rgba(153,69,255,0.12);
+    }
+ 
+    .search-icon {
+      color: var(--muted);
+      flex-shrink: 0;
+      font-size: 15px;
+    }
+ 
+    .search-input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      min-width: 0;
+    }
+ 
+    .search-input::placeholder { color: var(--muted); font-family: var(--sans); font-size: 0.88rem; letter-spacing: 0; }
+ 
+    .search-btn {
+      flex-shrink: 0;
+      background: var(--grad);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 22px;
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity var(--transition), transform var(--transition);
+      white-space: nowrap;
+    }
+ 
+    .search-btn:hover   { opacity: 0.88; transform: translateY(-1px); }
+    .search-btn:active  { opacity: 1;    transform: translateY(0); }
+    .search-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+ 
+    /* ── LOADING SPINNER ── */
+    .spinner {
+      display: none;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+ 
+    @keyframes spin { to { transform: rotate(360deg); } }
+ 
+    .search-btn.loading .btn-label { display: none; }
+    .search-btn.loading .spinner   { display: block; }
+    .search-btn.loading { display: flex; align-items: center; justify-content: center; }
+ 
+    /* ── ERROR BANNER ── */
+    .error-banner {
+      display: none;
+      max-width: 680px;
+      margin: 12px auto 0;
+      background: rgba(239,68,68,0.08);
+      border: 1px solid rgba(239,68,68,0.25);
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 0.83rem;
+      color: #FCA5A5;
+      text-align: left;
+    }
+ 
+    .error-banner.visible { display: block; animation: fadeSlideIn 0.2s ease; }
+ 
+    /* ── RESULTS ── */
+    #results {
+      padding-bottom: 80px;
+      display: none;
+    }
+ 
+    #results.visible { display: block; }
+ 
+    /* ── WALLET HEADER CARD ── */
+    .wallet-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      animation: fadeSlideIn 0.35s ease both;
+    }
+ 
+    .wallet-header-left { flex: 1; min-width: 0; }
+ 
+    .wallet-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+ 
+    .wallet-address {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--dim);
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+ 
+    .account-type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 11px;
+      border-radius: 100px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+ 
+    .account-type-badge.wallet  { background: rgba(20,241,149,0.1);  color: var(--teal);   border: 1px solid rgba(20,241,149,0.2); }
+    .account-type-badge.program { background: rgba(153,69,255,0.1);  color: var(--purple); border: 1px solid rgba(153,69,255,0.2); }
+    .account-type-badge.unknown { background: rgba(100,116,139,0.1); color: var(--muted);  border: 1px solid rgba(100,116,139,0.2); }
+ 
+    .explorer-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+ 
+    .explorer-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--dim);
+      transition: all var(--transition);
+    }
+ 
+    .explorer-link:hover {
+      border-color: var(--purple);
+      color: var(--text);
+      background: rgba(153,69,255,0.06);
+      transform: translateY(-1px);
+    }
+ 
+    .explorer-link svg { opacity: 0.7; }
+ 
+    /* ── STATS GRID ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+ 
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      transition: border-color var(--transition), transform var(--transition);
+      animation: fadeSlideIn 0.35s ease both;
+    }
+ 
+    .stat-card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+ 
+    .stat-card:nth-child(1) { animation-delay: 0.05s; }
+    .stat-card:nth-child(2) { animation-delay: 0.10s; }
+    .stat-card:nth-child(3) { animation-delay: 0.15s; }
+    .stat-card:nth-child(4) { animation-delay: 0.20s; }
+ 
+    .stat-icon {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      margin-bottom: 14px;
+    }
+ 
+    .stat-icon.sol    { background: rgba(153,69,255,0.12); }
+    .stat-icon.txns   { background: rgba(20,241,149,0.12); }
+    .stat-icon.date   { background: rgba(245,158,11,0.12); }
+    .stat-icon.type   { background: rgba(255,111,216,0.12); }
+ 
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+ 
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      line-height: 1.1;
+    }
+ 
+    .stat-value.mono { font-family: var(--mono); font-size: 1.25rem; letter-spacing: -0.01em; }
+ 
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+ 
+    .stat-value.gradient {
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+ 
+    /* ── TRANSACTIONS ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+ 
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+ 
+    .section-title::before {
+      content: '';
+      display: inline-block;
+      width: 3px; height: 14px;
+      border-radius: 2px;
+      background: var(--grad);
+    }
+ 
+    .txn-count-pill {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 100px;
+    }
+ 
+    .txns-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+ 
+    .txn-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      align-items: center;
+      gap: 14px;
+      transition: border-color var(--transition), background var(--transition);
+      animation: fadeSlideIn 0.3s ease both;
+      cursor: default;
+    }
+ 
+    .txn-row:hover { border-color: var(--border-hi); background: rgba(30,42,66,0.7); }
+ 
+    .txn-row:nth-child(1)  { animation-delay: 0.08s; }
+    .txn-row:nth-child(2)  { animation-delay: 0.13s; }
+    .txn-row:nth-child(3)  { animation-delay: 0.18s; }
+    .txn-row:nth-child(4)  { animation-delay: 0.23s; }
+    .txn-row:nth-child(5)  { animation-delay: 0.28s; }
+    .txn-row:nth-child(6)  { animation-delay: 0.33s; }
+    .txn-row:nth-child(7)  { animation-delay: 0.38s; }
+    .txn-row:nth-child(8)  { animation-delay: 0.43s; }
+    .txn-row:nth-child(9)  { animation-delay: 0.48s; }
+    .txn-row:nth-child(10) { animation-delay: 0.53s; }
+ 
+    .txn-status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+ 
+    .txn-status-dot.success { background: var(--teal); box-shadow: 0 0 6px rgba(20,241,149,0.4); }
+    .txn-status-dot.fail    { background: var(--red);  box-shadow: 0 0 6px rgba(239,68,68,0.4); }
+    .txn-status-dot.pending { background: var(--amber); }
+ 
+    .txn-sig {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+ 
+    .txn-sig a {
+      color: inherit;
+      text-decoration: none;
+      transition: color var(--transition);
+    }
+ 
+    .txn-sig a:hover { color: var(--purple); }
+ 
+    .txn-meta {
+      text-align: right;
+      flex-shrink: 0;
+    }
+ 
+    .txn-fee {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+ 
+    .txn-time {
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+ 
+    .txn-type-tag {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(153,69,255,0.1);
+      color: var(--purple);
+      border: 1px solid rgba(153,69,255,0.15);
+      white-space: nowrap;
+    }
+ 
+    /* ── SKELETON LOADER ── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--card) 25%, var(--border) 50%, var(--card) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 6px;
+    }
+ 
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+ 
+    /* ── EMPTY / ZERO STATES ── */
+    .empty-txns {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+ 
+    /* ── PAGINATION ── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      gap: 10px;
+    }
+ 
+    .pagination-info {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+ 
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+ 
+    .page-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--dim);
+      border-radius: var(--radius-sm);
+      padding: 7px 16px;
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+      line-height: 1;
+      white-space: nowrap;
+    }
+ 
+    .page-btn:hover:not(:disabled) {
+      border-color: var(--purple);
+      color: var(--text);
+      background: rgba(153,69,255,0.08);
+    }
+ 
+    .page-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+ 
+    .page-btn.loading-page {
+      pointer-events: none;
+      opacity: 0.6;
+    }
+ 
+    .page-btn .btn-spinner {
+      display: none;
+      width: 12px; height: 12px;
+      border: 1.5px solid rgba(153,69,255,0.3);
+      border-top-color: var(--purple);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+ 
+    .page-btn.loading-page .btn-spinner { display: block; }
+    .page-btn.loading-page .btn-arrow   { display: none; }
+ 
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 0 0 40px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+ 
+    footer a { color: var(--purple); text-decoration: none; }
+ 
+    /* ── ANIMATIONS ── */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      .wallet-header { flex-direction: column; }
+      .txn-row { grid-template-columns: auto 1fr auto; }
+      .txn-type-tag { display: none; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+ 
+    /* ── REDUCED MOTION ── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+ 
+    /* ── NUMBER COUNT-UP HELPER ── */
+    .counting { display: inline-block; }
+  </style>
+</head>
+<body>
+ 
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <a class="logo" href="#">
+        <!-- <div class="logo-icon"> -->
+          <!-- <i class="fa-solid fa-wallet" aria-hidden="true"></i> -->
+        <!-- </div> -->
+        <img style="width: 170px; height: 80px;" src="./src/assets/solscope-favicon-transparent-removebg-preview.png" alt="logo">
+        <!-- <span class="logo-name">Sol<span>Scope</span></span> -->
+      </a>
+      <div class="network-badge">
+        <span class="dot"></span>
+        Devnet Beta
+      </div>
+    </header>
+ 
+    <!-- HERO + SEARCH -->
+    <section class="hero">
+      <div class="hero-eyebrow"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Solana Wallet Explorer</div>
+      <h1 class="hero-title">Explore any<br><span class="grad">Solana wallet</span></h1>
+      <p class="hero-sub">Enter a wallet address to inspect balances, transactions, and on-chain activity in seconds.</p>
+ 
+      <div class="search-wrap">
+        <div class="search-field">
+          <span class="search-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+          <input
+            id="wallet-input"
+            class="search-input"
+            type="text"
+            placeholder="Enter wallet or program address…"
+            spellcheck="false"
+            autocomplete="off"
+          />
+          <button id="search-btn" class="search-btn">
+            <span class="btn-label">Explore</span>
+            <div class="spinner"></div>
+          </button>
+        </div>
+        <div id="error-banner" class="error-banner"></div>
+      </div>
+    </section>
+ 
+    <!-- RESULTS -->
+    <section id="results">
+ 
+      <!-- Wallet Header Card -->
+      <div class="wallet-header" id="wallet-header">
+        <div class="wallet-header-left">
+          <div class="wallet-label">Wallet Address</div>
+          <div class="wallet-address" id="display-address">—</div>
+          <span class="account-type-badge wallet" id="account-type-badge"><i class="fa-solid fa-wallet" aria-hidden="true"></i> Wallet</span>
+        </div>
+        <div class="explorer-links" id="explorer-links">
+          <a class="explorer-link" id="link-solscan" href="#" target="_blank" rel="noopener">
+            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+            Solscan
+          </a>
+          <a class="explorer-link" id="link-explorer" href="#" target="_blank" rel="noopener">
+            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+            Explorer
+          </a>
+          <a class="explorer-link" id="link-xray" href="#" target="_blank" rel="noopener">
+            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+            XRAY
+          </a>
+        </div>
+      </div>
+ 
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon sol"><i class="fa-solid fa-coins" aria-hidden="true"></i></div>
+          <div class="stat-label">SOL Balance</div>
+          <div class="stat-value gradient" id="stat-balance">—</div>
+          <div class="stat-sub" id="stat-balance-usd"></div>
+        </div>
+        <div class="stat-card" style="display: none;">
+          <div class="stat-icon txns"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i></div>
+          <div class="stat-label">Transactions</div>
+          <div class="stat-value" id="stat-txn-count">—</div>
+          <div class="stat-sub" id="stat-txn-sub">recent activity</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon date"><i class="fa-solid fa-clock" aria-hidden="true"></i></div>
+          <div class="stat-label">Last Activity</div>
+          <div class="stat-value mono" id="stat-last-activity">—</div>
+          <div class="stat-sub" id="stat-last-activity-rel"></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon type"><i class="fa-solid fa-cube" aria-hidden="true"></i></div>
+          <div class="stat-label">Account Type</div>
+          <div class="stat-value mono" id="stat-account-type">—</div>
+          <div class="stat-sub" id="stat-account-sub">on Solana</div>
+        </div>
+      </div>
+ 
+      <!-- Transactions -->
+      <div class="section-header">
+        <div class="section-title">Recent Transactions</div>
+        <span class="txn-count-pill" id="txn-count-pill">0 shown</span>
+      </div>
+ 
+      <div class="txns-list" id="txns-list">
+        <div class="empty-txns">No transactions to display.</div>
+      </div>
+ 
+      <div class="pagination" id="pagination" style="display:none;">
+        <span class="pagination-info" id="pagination-info"></span>
+        <div class="pagination-controls">
+          <button class="page-btn" id="btn-prev" disabled>
+            <span class="btn-arrow">← Previous</span>
+            <span class="btn-spinner"></span>
+          </button>
+          <button class="page-btn" id="btn-next">
+            <span class="btn-arrow">Next →</span>
+            <span class="btn-spinner"></span>
+          </button>
+        </div>
+      </div>
+ 
+    </section>
+ 
+    <footer>
+      Built with SolScope · <a href="https://solana.com" target="_blank">Solana</a> Devnet Beta
+    </footer>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
