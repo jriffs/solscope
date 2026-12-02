@@ -123,8 +123,7 @@ If you prefer to run it on your machine:
 git clone https://github.com/YOUR_USERNAME/solscope.git
 cd solscope
 npm install
-npm run dev          # builds + watches
-npm run start        # serves on http://localhost:8080
+npm run dev           # serves on http://localhost:8080
 ```
 Then open http://localhost:8080.
 
